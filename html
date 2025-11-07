@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aplicação de Cadastro + Admin</title>
+  <style>
+    /* Estilos básicos para layout */
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f9f9f9;
+    }
+    h2 {
+      color: #333;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input, button {
+      margin-top: 5px;
+      padding: 8px;
+      width: 100%;
+      max-width: 300px;
+      box-sizing: border-box;
+    }
+    button {
+      cursor: pointer;
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      margin-top: 15px;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .tab {
+      display: none;
+      margin-top: 20px;
+    }
+    .tab.active {
+      display: block;
+    }
+    nav button {
+      margin-right: 10px;
+      padding: 10px 20px;
+      background: #e0e0e0;
+      border: 1px solid #ccc;
+      cursor: pointer;
+    }
+    nav button.active {
+      background: #4caf50;
+      color: white;
+      border-color: #4caf50;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 700px;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    .error {
+      color: red;
+      margin-top: 10px;
+    }
+    .success {
+      color: green;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navegação entre página de cadastro e admin -->
+  <nav>
+    <button id="btnCadastro" class="active">Cadastro</button>
+    <button id="btnAdmin">Administração</button>
+  </nav>
+
+  <!-- Aba de Cadastro - Formulário para inserir dados -->
+  <section id="cadastroTab" class="tab active">
+    <h2>Formulário de Cadastro</h2>
+    <form id="formCadastro">
+      <label for="nome">Nome:</label>
+      <input type="text" id="nome" required />
+
+      <label for="email">Email:</label>
+      <input type="email" id="email" required />
+
+      <label for="telefone">Telefone:</label>
+      <input type="tel" id="telefone" required />
+
+      <button type="submit">Enviar Cadastro</button>
+    </form>
+    <div id="msgCadastro"></div>
+  </section>
+
+  <!-- Aba de Admin - Login e visualização dos cadastros -->
+  <section id="adminTab" class="tab">
+    <h2>Administração - Login</h2>
+    <!-- Área de login com usuário e senha -->
+    <form id="formLogin">
+      <label for="usuario">Usuário:</label>
+      <input type="text" id="usuario" required />
+
+      <label for="senha">Senha:</label>
+      <input type="password" id="senha" required />
+
+      <button type="submit">Entrar</button>
+    </form>
+    <div id="msgLogin"></div>
+
+    <!-- Área onde a tabela de cadastros será mostrada após login -->
+    <div id="adminArea" style="display:none;">
+      <h3>Cadastros Realizados</h3>
+      <table id="tabelaCadastros">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Email</th>
+            <th>Telefone</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Linhas preenchidas via JavaScript -->
+        </tbody>
+      </table>
+      <button id="btnLogout">Sair da Administração</button>
+    </div>
+  </section>
+
+  <script>
+    // Elementos do DOM
+    const btnCadastro = document.getElementById('btnCadastro');
+    const btnAdmin = document.getElementById('btnAdmin');
+    const cadastroTab = document.getElementById('cadastroTab');
+    const adminTab = document.getElementById('adminTab');
+
+    const formCadastro = document.getElementById('formCadastro');
+    const msgCadastro = document.getElementById('msgCadastro');
+
+    const formLogin = document.getElementById('formLogin');
+    const msgLogin = document.getElementById('msgLogin');
+    const adminArea = document.getElementById('adminArea');
+    const tabelaCadastros = document.getElementById('tabelaCadastros').querySelector('tbody');
+    const btnLogout = document.getElementById('btnLogout');
+
+    // Usuário e senha para administração definidos conforme pedido
+    const adminUser = 'pibpdl';
+    const adminPass = 'adminpib';
+
+    // Função para trocar abas (Cadastro e Administração)
+    function trocarAba(aba) {
+      if (aba === 'cadastro') {
+        cadastroTab.classList.add('active');
+        adminTab.classList.remove('active');
+        btnCadastro.classList.add('active');
+        btnAdmin.classList.remove('active');
+      } else {
+        cadastroTab.classList.remove('active');
+        adminTab.classList.add('active');
+        btnCadastro.classList.remove('active');
+        btnAdmin.classList.add('active');
+      }
+      // Esconder mensagens e redefinir formulários ao trocar aba
+      msgCadastro.innerHTML = '';
+      msgLogin.innerHTML = '';
+      formCadastro.reset();
+      formLogin.reset();
+      adminArea.style.display = 'none';
+    }
+
+    // Ações dos botões para mudar aba
+    btnCadastro.onclick = () => trocarAba('cadastro');
+    btnAdmin.onclick = () => trocarAba('admin');
+
+    // Evento envio do formulário de cadastro
+    formCadastro.onsubmit = function(e) {
+      e.preventDefault();
+
+      // Obter valores dos inputs
+      const nome = document.getElementById('nome').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const telefone = document.getElementById('telefone').value.trim();
+
+      // Criar objeto cadastro
+      const cadastro = { nome, email, telefone };
+
+      // Recupera lista de cadastros já salvos no localStorage ou cria nova lista
+      let cadastros = JSON.parse(localStorage.getItem('cadastros')) || [];
+      cadastros.push(cadastro);
+
+      // Salva no localStorage
+      localStorage.setItem('cadastros', JSON.stringify(cadastros));
+
+      // Mensagem de sucesso
+      msgCadastro.innerHTML = '<p class="success">Cadastro realizado com sucesso!</p>';
+
+      // Limpa formulário
+      formCadastro.reset();
+    };
+
+    // Evento envio do formulário de login admin
+    formLogin.onsubmit = function(e) {
+      e.preventDefault();
+
+      const usuario = document.getElementById('usuario').value.trim();
+      const senha = document.getElementById('senha').value.trim();
+
+      // Verifica usuário e senha
+      if(usuario === adminUser && senha === adminPass) {
+        msgLogin.innerHTML = '';
+        mostrarAdminArea();
+      } else {
+        msgLogin.innerHTML = '<p class="error">Usuário ou senha incorretos.</p>';
+      }
+    };
+
+    // Função para mostrar área admin com os cadastros
+    function mostrarAdminArea() {
+      // Esconder formulário de login e mostrar área admin
+      formLogin.style.display = 'none';
+      adminArea.style.display = 'block';
+
+      // Recuperar cadastros do localStorage
+      let cadastros = JSON.parse(localStorage.getItem('cadastros')) || [];
+
+      // Limpar tabela
+      tabelaCadastros.innerHTML = '';
+
+      // Preencher tabela com dados
+      cadastros.forEach(cad => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${cad.nome}</td><td>${cad.email}</td><td>${cad.telefone}</td>`;
+        tabelaCadastros.appendChild(tr);
+      });
+    }
+
+    // Logout da área admin
+    btnLogout.onclick = function() {
+      formLogin.style.display = 'block';
+      adminArea.style.display = 'none';
+      formLogin.reset();
+    };
+
+  </script>
+</body>
+</html>
